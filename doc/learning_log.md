@@ -16,3 +16,12 @@
 - Cosine similarity measures how close two vectors are.
 - Test: a "python coding" query scored highest against "Python is a
   programming language" because their vectors are close in meaning.
+- Verified: query "How many holidays do I get?" scored highest against the
+  vacation and leave sentences (0.505 and 0.399), and lowest against the
+  unrelated Python sentence (0.036).
+
+## Day 3: Chunking and Chroma vector database
+- Split a text document into overlapping word chunks.
+- Stored each chunk's embedding in a Chroma database (saved on disk).
+- Queried the database and got back the most relevant chunks with a
+  distance score (lower distance = better match).
