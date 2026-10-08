@@ -47,3 +47,10 @@
 - FAISS stores vectors in memory and returns index positions, not text;
   the chunk text has to be looked up manually using the returned indices.
 - Chroma handles text storage automatically, FAISS is lower-level but faster.
+
+## Day 7: Config-based system (factory pattern)
+- Created an app/ folder for real project code (separate from experiments/).
+- Built get_matching_chunks() which picks Chroma or FAISS based on a
+  config value, without changing the calling code.
+- Switched VECTOR_DB from "chroma" to "faiss" in config.py and got the
+  same answer, proving the two backends are interchangeable.
