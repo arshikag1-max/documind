@@ -1,12 +1,12 @@
 import sys
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, UploadFile, File
 from pydantic import BaseModel
 
 sys.path.append(".")
 load_dotenv()
 
-from app.rag import ask_question
+from app.rag import ask_question, process_document
 
 app = FastAPI(title="DocuMind")
 
@@ -24,3 +24,11 @@ def home():
 def ask(request: AskRequest):
     answer, sources = ask_question(request.question)
     return {"question": request.question, "answer": answer, "sources": sources}
+
+
+@app.post("/upload")
+async def upload(file: UploadFile = File(...)):
+    content = await file.read()
+    text = content.decode("utf-8")
+    num_chunks = process_document(text)
+    return {"filename": file.filename, "chunks_created": num_chunks}

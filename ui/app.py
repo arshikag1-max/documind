@@ -2,8 +2,18 @@ import requests
 import streamlit as st
 
 st.title("DocuMind: Chat with your documents")
-st.write("Ask a question about the sample HR policy document.")
 
+st.subheader("Step 1: Upload a document (optional)")
+uploaded_file = st.file_uploader("Upload a .txt file", type=["txt"])
+
+if uploaded_file is not None:
+    if st.button("Process document"):
+        files = {"file": (uploaded_file.name, uploaded_file.getvalue())}
+        response = requests.post("http://127.0.0.1:8000/upload", files=files)
+        data = response.json()
+        st.success(f"Processed {data['chunks_created']} chunks from {data['filename']}")
+
+st.subheader("Step 2: Ask a question")
 question = st.text_input("Your question:")
 
 if st.button("Ask"):
