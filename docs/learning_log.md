@@ -68,3 +68,10 @@
 - Got a 200 response with the correct answer: "Full-time employees get
   24 paid leaves every year."
 - This is the piece that a UI (Streamlit) will call next.
+
+
+## Day 10: Streamlit UI
+- Built a simple web page with a text input and "Ask" button.
+- The UI calls the FastAPI /ask endpoint using the requests library,
+  instead of using Swagger UI manually.
+- This is DocuMind's first real, clickable demo.
