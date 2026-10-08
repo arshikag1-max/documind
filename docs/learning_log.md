@@ -33,3 +33,11 @@
   based on the documents" instead of guessing, since the answer wasn't
   in the retrieved chunks.
 - Debugged a FileNotFoundError by checking the folder structure.
+
+## Day 5: Reusable function + FAISS
+- Wrapped the chunking, retrieval, and LLM call logic into a single
+  ask_question(query) function.
+- Benefit: can now ask multiple questions without rewriting the whole
+  pipeline each time.
+- Tested the function with 3 different questions (leaves, lunch timing,
+  a question not in the document) and got correct answers each time.
