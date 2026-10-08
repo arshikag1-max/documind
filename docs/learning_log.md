@@ -26,6 +26,10 @@
 - Queried the database and got back the most relevant chunks with a
   distance score (lower distance = better match).
 
-  ## Day 4: First working RAG
-- Combined embeddings, Chroma retrieval, and the LLM into one pipeline.
-- The LLM answers only from the retrieved chunks, not from its own knowledge.
+## Day 4: First working RAG
+- Combined chunking, Chroma retrieval, and the LLM into one pipeline.
+- Tested: "What time does lunch start?" correctly answered "1 PM" from context.
+- Tested: "What is the company's revenue?" correctly answered "I don't know
+  based on the documents" instead of guessing, since the answer wasn't
+  in the retrieved chunks.
+- Debugged a FileNotFoundError by checking the folder structure.

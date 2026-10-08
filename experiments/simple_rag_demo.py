@@ -46,7 +46,7 @@ else:
     print("Chunks pehle se database me hain, dobara nahi daale.")
 
 # Step 5: User ka sawaal
-query = "How many paid leaves do employees get?"
+query = "What is the company's revenue?"
 
 # Step 6: Chroma se matching chunks dhundhna
 query_embedding = model.encode([query]).tolist()
