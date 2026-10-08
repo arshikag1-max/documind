@@ -41,3 +41,9 @@
   pipeline each time.
 - Tested the function with 3 different questions (leaves, lunch timing,
   a question not in the document) and got correct answers each time.
+
+## Day 6: FAISS vector database
+- Added FAISS as a second vector database option.
+- FAISS stores vectors in memory and returns index positions, not text;
+  the chunk text has to be looked up manually using the returned indices.
+- Chroma handles text storage automatically, FAISS is lower-level but faster.
