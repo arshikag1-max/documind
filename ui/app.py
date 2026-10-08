@@ -4,7 +4,7 @@ import streamlit as st
 st.title("DocuMind: Chat with your documents")
 
 st.subheader("Step 1: Upload a document (optional)")
-uploaded_file = st.file_uploader("Upload a .txt file", type=["txt"])
+uploaded_file = st.file_uploader("Upload a .txt or .pdf file", type=["txt", "pdf"])
 
 if uploaded_file is not None:
     if st.button("Process document"):

@@ -87,3 +87,9 @@
 - Noticed: one ingredient got cut off mid-chunk, showing a real
   trade-off of word-based chunking — overlap helps but doesn't fully
   solve boundary issues.
+
+## Day 12: PDF support
+- Added extract_text_from_pdf() using pypdf, reading PDF bytes with
+  io.BytesIO so no file needs to be saved to disk.
+- The upload endpoint now checks the file extension and routes to the
+  right text extractor (.txt vs .pdf).

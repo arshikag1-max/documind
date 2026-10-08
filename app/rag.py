@@ -1,5 +1,7 @@
 import sys
 from sentence_transformers import SentenceTransformer
+from pypdf import PdfReader
+import io
 
 sys.path.append(".")
 from app.config import VECTOR_DB, TOP_K, LLM_PROVIDER
@@ -25,6 +27,12 @@ def chunk_text(text, chunk_size=40, overlap=10):
         start = start + chunk_size - overlap
     return chunks
 
+def extract_text_from_pdf(file_bytes):
+    reader = PdfReader(io.BytesIO(file_bytes))
+    text = ""
+    for page in reader.pages:
+        text = text + page.extract_text() + "\n"
+    return text
 
 def process_document(text):
     global current_chunks, current_embeddings
