@@ -2,7 +2,7 @@ import chromadb
 from sentence_transformers import SentenceTransformer
 
 # Step 1: Document padhna
-file = open("doc/sample_data/notes.txt", "r", encoding="utf-8")
+file = open("docs/sample_data/notes.txt", "r", encoding="utf-8")
 text = file.read()
 file.close()
 

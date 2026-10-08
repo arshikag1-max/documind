@@ -25,3 +25,7 @@
 - Stored each chunk's embedding in a Chroma database (saved on disk).
 - Queried the database and got back the most relevant chunks with a
   distance score (lower distance = better match).
+
+  ## Day 4: First working RAG
+- Combined embeddings, Chroma retrieval, and the LLM into one pipeline.
+- The LLM answers only from the retrieved chunks, not from its own knowledge.
