@@ -75,3 +75,15 @@
 - The UI calls the FastAPI /ask endpoint using the requests library,
   instead of using Swagger UI manually.
 - This is DocuMind's first real, clickable demo.
+
+## Day 11: Document upload
+- Added a POST /upload endpoint that accepts a file, reads its text,
+  and reprocesses chunks and embeddings for it.
+- Added a file_uploader in the Streamlit UI so a user can upload their
+  own .txt file.
+- Tested by uploading a recipe document; the model answered correctly
+  from the new content and correctly said "I don't know" for questions
+  about the old HR document.
+- Noticed: one ingredient got cut off mid-chunk, showing a real
+  trade-off of word-based chunking — overlap helps but doesn't fully
+  solve boundary issues.
