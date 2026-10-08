@@ -54,3 +54,10 @@
   config value, without changing the calling code.
 - Switched VECTOR_DB from "chroma" to "faiss" in config.py and got the
   same answer, proving the two backends are interchangeable.
+
+## Day 8: LLM provider as a factory
+- Moved the Gemini LLM call into app/llm.py behind an ask_llm() function.
+- Now both the vector store and the LLM are selected through config.py,
+  with no provider-specific code in the main script.
+- This means adding a new provider (e.g. OpenAI) later only needs a new
+  "elif" branch inside ask_llm(), not changes everywhere else.
