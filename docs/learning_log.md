@@ -61,3 +61,10 @@
   with no provider-specific code in the main script.
 - This means adding a new provider (e.g. OpenAI) later only needs a new
   "elif" branch inside ask_llm(), not changes everywhere else.
+
+## Day 9: FastAPI backend
+- Wrapped the RAG pipeline into a FastAPI app with a POST /ask endpoint.
+- Tested it using the built-in Swagger UI at /docs instead of the terminal.
+- Got a 200 response with the correct answer: "Full-time employees get
+  24 paid leaves every year."
+- This is the piece that a UI (Streamlit) will call next.
