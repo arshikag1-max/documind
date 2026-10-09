@@ -93,3 +93,14 @@
   io.BytesIO so no file needs to be saved to disk.
 - The upload endpoint now checks the file extension and routes to the
   right text extractor (.txt vs .pdf).
+
+## Day 13: Evaluation system
+- Built a test set of 5 question-keyword pairs in eval/test_questions.py.
+- Built eval/run_eval.py which runs all questions and reports accuracy.
+- First run: 4/5 correct (80% accuracy).
+- The one failure was a stale test expectation ("1 PM"), not a system
+  bug: the document's lunch time had been changed to 3 PM during Day 10
+  testing, but the test case wasn't updated to match. This showed that
+  test cases must stay in sync with the underlying data.
+- Fixed a bug: added load_dotenv() to run_eval.py, since .env isn't
+  loaded automatically outside FastAPI's entry point.
