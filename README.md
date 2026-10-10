@@ -1,8 +1,8 @@
 # DocuMind
 
-**A multi-provider RAG (Retrieval-Augmented Generation) platform for asking questions over your own documents, with built-in benchmarking of LLMs, embedding models, vector databases and prompts.**
+**A Retrieval-Augmented Generation (RAG) platform for asking questions over your own documents — with a config-driven factory pattern that makes the vector database and LLM provider swappable, plus an automated evaluation pipeline.**
 
-> **Status:** Work in progress. See the [Roadmap](#roadmap) for what is done and what is planned.
+> **Status:** Actively in development. Core pipeline, API, UI, upload, and evaluation are working end-to-end. See [Roadmap](#roadmap) for details.
 
 ---
 
@@ -17,7 +17,7 @@
 7. [Getting Started](#getting-started)
 8. [Configuration](#configuration)
 9. [Usage](#usage)
-10. [Evaluation & Benchmarks](#evaluation--benchmarks)
+10. [Evaluation & Results](#evaluation--results)
 11. [Design Decisions](#design-decisions)
 12. [Roadmap](#roadmap)
 13. [Limitations](#limitations)
@@ -28,252 +28,239 @@
 
 ## Overview
 
-DocuMind lets a user upload documents (PDF, DOCX, TXT) and chat with them. Every answer is generated **only from the uploaded documents** and includes **source citations** (file name and page), so answers can be verified.
+DocuMind lets a user upload a document (`.txt` or `.pdf`) and ask questions about it. Every answer is generated **only from the uploaded document's content** via a RAG pipeline, with the retrieved source chunks shown alongside the answer — so answers can be checked rather than blindly trusted.
 
-Beyond a basic document Q&A tool, DocuMind is designed as a **benchmarking platform**: the LLM, embedding model, vector database and prompt version can each be swapped through configuration, and an evaluation module compares the resulting combinations on accuracy, latency and cost.
+The project is built around a **factory pattern**: the vector store (Chroma or FAISS) and the LLM provider are both selected through a single config file, so either can be swapped without touching the rest of the code. An automated evaluation script measures answer accuracy against a hand-built test set, instead of relying on manual spot-checks.
 
 ## Problem Statement
 
 General-purpose LLMs have three limitations when used on private or domain-specific documents:
 
-1. **No access to private data.** They do not know the contents of a company policy, a manual or a contract.
-2. **Hallucination.** They can produce confident but incorrect answers.
-3. **No traceability.** Answers usually do not point to a verifiable source.
+1. **No access to private data** — they don't know the contents of a specific policy, manual, or report.
+2. **Hallucination** — they can produce confident but incorrect answers.
+3. **No traceability** — answers don't point back to a verifiable source.
 
-RAG addresses these by retrieving relevant passages first and instructing the model to answer only from them. However, teams then face many design choices (which LLM, which vector store, which chunk size, which prompt). DocuMind makes these choices **measurable** instead of guesswork.
+RAG addresses this by retrieving relevant passages first and instructing the model to answer only from them. DocuMind implements this pipeline end-to-end and measures its accuracy with an automated evaluation script rather than treating "it works" as the end goal.
 
 ## Key Features
 
 | Feature | Description | Status |
 |---|---|---|
-| Document ingestion | Load, clean and chunk PDF/DOCX/TXT with metadata | Planned |
-| Semantic search | Embedding-based retrieval with top-k control | Planned |
-| Multi-LLM support | Switch between Gemini, OpenAI and Claude through config | In progress |
-| Multi-vector-DB support | FAISS (local), Chroma (persistent), Pinecone (managed) | Planned |
-| Multiple embedding models | Hosted (OpenAI) and open-source (sentence-transformers) | Planned |
-| Versioned prompts | Basic, chain-of-thought and strict-citation prompts | Planned |
-| Cited answers | Every answer lists source file and page | Planned |
-| REST API | FastAPI backend with Swagger docs | Planned |
-| Web UI | Streamlit chat interface with provider selection | Planned |
-| Evaluation module | Retrieval hit-rate, answer accuracy, latency, cost | Planned |
-| Containerised deployment | Dockerfile and hosted demo | Planned |
+| Document upload | Upload `.txt` or `.pdf` files through the UI | Done |
+| Chunking | Word-based chunking with configurable size and overlap | Done |
+| Semantic search | Embedding-based retrieval with configurable top-k | Done |
+| Swappable vector store | Chroma (persistent) or FAISS (in-memory), chosen via config | Done |
+| LLM factory | LLM provider selected via config (currently Gemini) | Done |
+| Grounded answers | Answers restricted to retrieved context; model says "I don't know" when the answer isn't present | Done |
+| REST API | FastAPI backend with `/upload` and `/ask` endpoints, auto-docs at `/docs` | Done |
+| Web UI | Streamlit interface for upload + chat | Done |
+| Evaluation pipeline | Automated accuracy scoring against a test question set | Done |
+| Additional LLM providers (OpenAI, Claude) | Extend `app/llm.py` with new branches | Planned |
+| Additional vector DB (Pinecone) | Extend `app/vectorstore.py` | Planned |
+| Dockerized deployment | Containerize backend + UI | Planned |
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    A[Upload PDF / DOCX / TXT] --> B[Ingestion: load, clean, chunk]
-    B --> C[Embedding model]
-    C --> D[(Vector store: FAISS / Chroma / Pinecone)]
-
-    Q[User question] --> E[Embed question]
-    E --> F[Retriever: top-k similarity search]
-    D --> F
-    F --> G[Prompt builder: context + question]
-    G --> H[LLM: Gemini / OpenAI / Claude]
-    H --> I[Answer with source citations]
-
-    I --> J[FastAPI]
-    J --> K[Streamlit UI]
-    J --> L[Evaluation module]
+```
+User uploads document (.txt / .pdf)
+        |
+        v
+Text extraction (pypdf for PDFs) + word-based chunking (with overlap)
+        |
+        v
+Embeddings (sentence-transformers: all-MiniLM-L6-v2, 384-dim, runs locally)
+        |
+        v
+Vector store — Chroma or FAISS (selected via app/config.py)
+        |
+        v
+User asks a question
+        |
+        v
+Question embedded -> top-k most similar chunks retrieved
+        |
+        v
+Prompt built: strict instruction + retrieved context + question
+        |
+        v
+LLM (Gemini, via app/llm.py factory) generates the answer
+        |
+        v
+FastAPI returns {answer, sources} -> shown in Streamlit UI
 ```
 
-**Two phases:**
-
-- **Ingestion (run once per document):** documents are split into overlapping chunks, each chunk is converted into an embedding vector, and the vectors are stored together with metadata (file name, page).
-- **Query (run per question):** the question is embedded, the most similar chunks are retrieved, a prompt is built that restricts the model to the retrieved context, and the LLM produces a cited answer.
+**Two phases, same as any RAG system:**
+- **Ingestion** (on upload): extract text, chunk it, embed each chunk, store the vectors.
+- **Query** (per question): embed the question, retrieve the closest chunks, build a grounded prompt, call the LLM.
 
 ## Tech Stack
 
 | Area | Technology |
 |---|---|
 | Language | Python 3.12 |
-| Ingestion and chunking | LlamaIndex |
-| RAG orchestration, prompts | LangChain |
-| LLMs | Google Gemini, OpenAI, Anthropic Claude |
-| Embeddings | sentence-transformers (open source), OpenAI embeddings |
-| Vector databases | FAISS, Chroma, Pinecone |
-| Backend | FastAPI, Pydantic |
+| Embeddings | sentence-transformers (`all-MiniLM-L6-v2`), runs locally, no API cost |
+| Vector stores | ChromaDB (persistent), FAISS (in-memory) — swappable via config |
+| LLM | Google Gemini, called through the OpenAI-compatible endpoint |
+| Backend | FastAPI + Pydantic |
 | Frontend | Streamlit |
-| Evaluation | RAGAS, pandas |
-| Tooling | Git, Docker, pytest, python-dotenv |
+| PDF parsing | pypdf |
+| Evaluation | Custom keyword-matching accuracy script |
+| Tooling | Git, GitHub, python-dotenv |
 
 ## Project Structure
 
 ```
 documind/
-├── app/                      # Application code
-│   ├── config.py             # Provider and parameter selection
-│   ├── ingestion.py          # Document loading and chunking
-│   ├── embeddings.py         # Embedding model factory
-│   ├── vectorstores.py       # Vector store factory
-│   ├── llm.py                # LLM factory
-│   ├── chains.py             # RAG chain
-│   ├── main.py               # FastAPI application
-│   └── prompts/              # Versioned prompt templates
-├── experiments/              # Small learning scripts and prototypes
-│   ├── llm_api_quickstart.py
-│   └── embeddings_similarity_demo.py
-├── eval/                     # Test questions and evaluation scripts
-├── ui/                       # Streamlit interface
-├── docs/                     # Design notes and learning log
-├── tests/
-├── .env.example              # Required environment variables (no secrets)
-├── requirements.txt
-├── Dockerfile
+├── app/
+│   ├── config.py          # VECTOR_DB, LLM_PROVIDER, TOP_K -- single source of truth
+│   ├── vectorstore.py      # Factory: get_matching_chunks() picks Chroma or FAISS
+│   ├── llm.py              # Factory: ask_llm() picks the LLM provider
+│   ├── rag.py               # Chunking, embedding, and the ask_question() pipeline
+│   ├── main.py              # FastAPI app: /, /ask, /upload
+│   └── __init__.py
+├── ui/
+│   └── app.py                # Streamlit UI: upload a document, ask questions
+├── eval/
+│   ├── test_questions.py     # Question + expected-keyword pairs
+│   └── run_eval.py           # Runs all test questions, reports accuracy
+├── experiments/              # Day-by-day learning scripts (kept for the learning trail)
+├── docs/
+│   ├── sample_data/notes.txt # Sample HR-policy-style document used for testing
+│   └── learning_log.md       # Daily log of what was built and learned
+├── data/                     # Chroma's on-disk index (gitignored)
+├── .env                      # API keys (gitignored)
+├── .gitignore
 └── README.md
 ```
-
-> Some folders are created as the corresponding roadmap phase is completed.
 
 ## Getting Started
 
 ### Prerequisites
-
-- Python 3.11 or 3.12
+- Python 3.12
 - Git
-- An API key for at least one LLM provider (Google AI Studio offers a free tier)
+- A Gemini API key ([Google AI Studio](https://aistudio.google.com/) has a free tier)
 
 ### Installation
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/<your-username>/documind.git
+git clone https://github.com/arshikag1-max/documind.git
 cd documind
 
-# 2. Create and activate a virtual environment
 python -m venv venv
-venv\Scripts\activate          # Windows
-# source venv/bin/activate     # macOS / Linux
+venv\Scripts\activate        # Windows
+# source venv/bin/activate   # macOS / Linux
 
-# 3. Install dependencies
 pip install -r requirements.txt
-
-# 4. Configure environment variables
-copy .env.example .env         # Windows
-# cp .env.example .env         # macOS / Linux
-# then open .env and add your API key
 ```
 
-### Verify the setup
+Create a `.env` file in the project root:
+```
+GEMINI_API_KEY=your-key-here
+```
 
+### Running the project
+
+Two terminals are needed -- the backend and the UI run separately.
+
+**Terminal 1 -- backend:**
 ```bash
-python experiments/llm_api_quickstart.py
+uvicorn app.main:app --reload
 ```
+Visit `http://127.0.0.1:8000/docs` to test the API directly via Swagger UI.
 
-If a model answer is printed, the environment and API key are configured correctly.
+**Terminal 2 -- UI:**
+```bash
+streamlit run ui/app.py
+```
+This opens the chat interface in the browser (`http://localhost:8501`).
 
 ## Configuration
 
-Secrets live in `.env` (never committed). See `.env.example`.
+All swappable behavior lives in `app/config.py`:
 
+```python
+VECTOR_DB = "chroma"      # "chroma" or "faiss"
+TOP_K = 2                 # number of chunks retrieved per question
+LLM_PROVIDER = "gemini"   # currently only "gemini" is implemented
 ```
-GEMINI_API_KEY=your-key-here
-# OPENAI_API_KEY=...
-# ANTHROPIC_API_KEY=...
-# PINECONE_API_KEY=...
-```
 
-Planned runtime options (set in `app/config.py` or through the UI):
-
-| Option | Values |
-|---|---|
-| `VECTOR_DB` | `faiss`, `chroma`, `pinecone` |
-| `EMBEDDING` | `openai`, `hf` |
-| `LLM` | `gemini`, `openai`, `claude` |
-| `PROMPT_VERSION` | `v1_basic`, `v2_cot`, `v3_strict_citation` |
-| `TOP_K` | integer (default 4) |
-| `CHUNK_SIZE` / `CHUNK_OVERLAP` | integers (default 800 / 100) |
-
-> Model names change frequently. If a provider returns a `404 model not found` error, update the model name in the configuration.
+Changing `VECTOR_DB` from `"chroma"` to `"faiss"` (or back) requires no other code changes -- this was verified by running the same question against both and getting equivalent answers (see [Design Decisions](#design-decisions)).
 
 ## Usage
 
-The usage section will be completed as the API and UI are built. Planned flow:
+1. Start both servers (see above).
+2. In the Streamlit UI, optionally upload a `.txt` or `.pdf` file and click **Process document**. If no file is uploaded, a sample HR-policy document is loaded by default.
+3. Type a question and click **Ask**.
+4. The answer appears along with the source chunks it was derived from.
+5. Ask something not covered by the document -- the model responds "I don't know based on the documents" instead of guessing.
+
+## Evaluation & Results
+
+A 5-question test set (`eval/test_questions.py`) checks whether each answer contains an expected keyword, and `eval/run_eval.py` reports overall accuracy.
 
 ```bash
-# Start the backend
-uvicorn app.main:app --reload
-
-# Start the UI
-streamlit run ui/streamlit_app.py
+python eval/run_eval.py
 ```
 
-1. Upload a document from the sidebar.
-2. Choose the LLM, embedding model, vector store and prompt version.
-3. Ask a question and review the answer together with its sources.
+**Results on the sample document:**
 
-## Evaluation & Benchmarks
-
-A test set of 30 to 50 questions with expected answers is used to compare configurations.
-
-**Metrics**
-
-| Metric | Meaning |
-|---|---|
-| Retrieval hit-rate | Whether the correct passage appears in the top-k results |
-| Answer accuracy | Whether the final answer matches the expected answer |
-| Faithfulness | Whether the answer is supported by the retrieved context (RAGAS) |
-| Latency | Average seconds per query |
-| Cost | Estimated cost per query |
-
-**Results** *(to be filled in after evaluation runs; no figures are reported until they are measured)*
-
-| Vector DB | Embedding | LLM | Prompt | Hit-rate | Accuracy | Latency (s) | Cost / query |
-|---|---|---|---|---|---|---|---|
-| TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-
-**Retrieval improvement experiments** *(each measured before and after)*
-
-| Experiment | Before | After | Notes |
+| Configuration | Chunk Size | TOP_K | Accuracy |
 |---|---|---|---|
-| Chunk size 500 vs 800 vs 1200 | TBD | TBD | |
-| Top-k 3 vs 5 vs 8 | TBD | TBD | |
-| Hybrid search (BM25 + vector) | TBD | TBD | |
-| Reranking | TBD | TBD | |
+| Baseline | 40 words | 2 | 100% (5/5) |
+| Lower TOP_K | 40 words | 1 | 100% (5/5) |
+| Higher TOP_K | 40 words | 3 | 100% (5/5) |
+
+**Observation:** varying `TOP_K` made no measurable difference on this small test set -- the source document is short enough that the correct chunk is ranked first regardless of k. This is a useful negative result: it shows the limits of testing with a small document and a 5-question set, and that `TOP_K` would likely matter more on a longer, more varied document. Chunk-size experiments (smaller/larger chunks) are the next planned step.
+
+**Vector store parity:** the same questions were run against both Chroma and FAISS; both returned equivalent answers, confirming the factory pattern in `app/vectorstore.py` makes the two backends truly interchangeable.
 
 ## Design Decisions
 
 | Decision | Reasoning |
 |---|---|
-| Factory pattern for LLMs, embeddings and vector stores | Providers can be swapped by configuration, which makes fair comparison possible and avoids vendor lock-in |
-| LlamaIndex for ingestion, LangChain for the chain | LlamaIndex has strong document loaders and node parsers; LangChain has flexible prompt and chain composition |
-| Three vector databases | FAISS is a fast local baseline, Chroma adds persistence and metadata filtering, Pinecone represents a managed, scalable service |
-| Open-source and hosted embeddings | Allows a cost-free local option and a quality comparison with a hosted model |
-| Separate index per (vector store, embedding) pair | Embedding dimensions differ (for example 384 vs 1536), so indexes are not interchangeable |
-| Temperature set to 0 | Answers should be deterministic and grounded, not creative |
-| Strict-citation prompt | Reduces hallucination by forcing "I don't know" when the context lacks the answer |
-| Free-tier Gemini used during development | Keeps development cost at zero; the provider layer allows adding paid models later |
+| Factory pattern for vector store and LLM (`app/vectorstore.py`, `app/llm.py`) | Switching providers requires changing one line in `config.py`, not the calling code -- verified directly by swapping Chroma/FAISS and getting the same answers |
+| Chroma **and** FAISS, not just one | Chroma is persistent and simple to query; FAISS is in-memory and shows the lower-level mechanics (manual index lookup) -- useful to understand both |
+| sentence-transformers for embeddings | Runs locally, no API cost or key needed, good enough quality for a document of this size |
+| Word-based chunking with overlap | Simple to implement and reason about; the overlap reduces (but doesn't eliminate) information being split across chunk boundaries -- observed directly during testing |
+| Temperature = 0 for the LLM | Answers should be grounded and repeatable, not creative |
+| Strict "answer only from context" prompt | Reduces hallucination; verified by asking a question with no answer in the document and getting "I don't know" |
+| FastAPI before the UI | The UI is a thin client over the API -- building the API first meant the UI only had to call one already-working endpoint |
 
 ## Roadmap
 
-- [x] **Phase 0:** Environment, virtual environment, Git and GitHub set up
-- [x] **Phase 1:** First LLM API call (`experiments/llm_api_quickstart.py`)
-- [ ] **Phase 2:** Embeddings and similarity search demo
-- [ ] **Phase 3:** Chunking and first vector store (Chroma)
-- [ ] **Phase 4:** End-to-end RAG on a PDF (first working demo)
-- [ ] **Phase 5:** LangChain chain and versioned prompts
-- [ ] **Phase 6:** FAISS, Pinecone and additional LLM providers
-- [ ] **Phase 7:** FastAPI backend and Streamlit UI
-- [ ] **Phase 8:** Evaluation module and benchmark results
-- [ ] **Phase 9:** Docker, deployment, demo video
+- [x] Environment, Git/GitHub setup
+- [x] First LLM API call
+- [x] Embeddings and similarity search (from scratch, then with sentence-transformers)
+- [x] Chunking + Chroma vector store
+- [x] First end-to-end RAG pipeline
+- [x] Reusable `ask_question()` function
+- [x] FAISS as a second vector store
+- [x] Config-driven factory pattern for vector store and LLM
+- [x] FastAPI backend (`/ask`, `/upload`)
+- [x] Streamlit UI with document upload
+- [x] PDF upload support
+- [x] Automated evaluation script with accuracy scoring
+- [ ] Larger / more diverse evaluation set + chunk-size experiments
+- [ ] Additional LLM provider (OpenAI or Claude) added to the factory
+- [ ] Pinecone as a third vector store option
+- [ ] Dockerized deployment
 
 ## Limitations
 
-*(to be updated as the project develops; expected areas)*
-
-- Scanned PDFs and complex tables may extract poorly without OCR or specialised parsing.
-- Free-tier LLM APIs have rate limits and model availability can change.
-- Answer quality depends heavily on chunking and retrieval settings.
-- Evaluation quality depends on the size and quality of the hand-made test set.
+- Chunking is word-count based, not sentence-aware -- a chunk boundary can split a sentence mid-way, occasionally cutting off a detail (observed directly during testing with a recipe document).
+- The evaluation set is small (5 questions on one short document); results may not generalize to longer, more complex documents.
+- Only one LLM provider (Gemini) is implemented so far; the factory pattern supports more but they aren't built yet.
+- Gemini's free tier has a daily request quota, which limits how many evaluation runs can be done in a day.
+- Chroma's on-disk index isn't automatically cleared when a new document is uploaded in the same session unless the app restarts or the index is reset -- something to handle explicitly before this goes further than a demo.
 
 ## What I Learned
 
-*(updated after each phase; example entries)*
-
-- Reading error messages carefully: a `404` from the API pointed directly at a deprecated model name.
-- Keeping secrets out of version control using `.env` and `.gitignore`.
-- Why RAG grounds model answers in retrieved context.
+- How embeddings turn text into vectors, and how cosine similarity (and FAISS's L2 distance) measure "closeness in meaning."
+- Why RAG reduces hallucination: grounding answers in retrieved context, with an explicit "say I don't know" instruction, and verifying it with an adversarial test question.
+- The value of a factory pattern: swapping an entire vector store or LLM provider by changing one config value, with no changes to the calling code.
+- That `.env` variables aren't loaded automatically outside of the entry point where `load_dotenv()` is called -- a real bug I hit and fixed when the evaluation script couldn't find the API key.
+- That evaluation sets must be kept in sync with the underlying data -- a test failed once not because of a system bug, but because I'd edited the source document and forgotten to update the expected answer.
+- That free-tier APIs impose real constraints (rate limits) that have to be designed around, not just ignored.
 
 ## Author
 
@@ -282,4 +269,4 @@ GitHub: [@arshikag1-max](https://github.com/arshikag1-max)
 
 ---
 
-*This project is a self-directed learning and portfolio project.*
+*This is a self-directed learning and portfolio project, built and documented day by day (see `docs/learning_log.md` for the full trail).*
