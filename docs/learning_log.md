@@ -104,3 +104,14 @@
   test cases must stay in sync with the underlying data.
 - Fixed a bug: added load_dotenv() to run_eval.py, since .env isn't
   loaded automatically outside FastAPI's entry point.
+
+
+## Day 14: Retrieval experiments
+- Tested TOP_K values (1, 2, 3): all gave 100% accuracy on this small
+  test set, showing the document is short enough that top-1 retrieval
+  already finds the right chunk.
+- Attempted chunk size experiments (20, 60) but hit Gemini's free-tier
+  rate limit (20 requests/day) mid-way.
+- Learned: free-tier LLM APIs have strict daily quotas, which matters
+  for real evaluation pipelines — production systems need either a
+  paid tier or request throttling/caching to run large eval suites.
