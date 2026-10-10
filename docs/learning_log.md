@@ -115,3 +115,15 @@
 - Learned: free-tier LLM APIs have strict daily quotas, which matters
   for real evaluation pipelines — production systems need either a
   paid tier or request throttling/caching to run large eval suites.
+
+
+## Day 16: Dockerizing the backend
+- Wrote a Dockerfile (python:3.12-slim base) and .dockerignore.
+- Hit a real infra issue: Docker Desktop failed with "virtualization not
+  detected." Fixed by enabling Virtual Machine Platform + WSL in Windows
+  Features, then running `wsl --install` to set up WSL2 (Docker's
+  requirement on Windows).
+- Successfully built and ran the image; verified the API responds
+  identically whether run locally or inside the container.
+- Learned: containerization issues are often about the host machine's
+  virtualization/OS setup, not the Dockerfile itself.
