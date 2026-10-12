@@ -135,3 +135,11 @@
 - Styled using a separate CSS file, with className instead of class.
 - Matched a dark enterprise design (navy background, blue accent) using
   exact hex color values extracted from the reference design.
+
+
+## Day 19: Feature cards section
+- Added a Features component with 3 cards (icon, title, description).
+- Used CSS Grid (grid-template-columns: repeat(3, 1fr)) to lay out
+  the cards in equal-width columns.
+- Learned: CSS Grid is better than Flexbox for equal-column layouts
+  like this, where Flexbox was used for the navbar/hero instead.
