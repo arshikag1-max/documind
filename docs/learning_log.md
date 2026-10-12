@@ -143,3 +143,12 @@
   the cards in equal-width columns.
 - Learned: CSS Grid is better than Flexbox for equal-column layouts
   like this, where Flexbox was used for the navbar/hero instead.
+
+## Day 20 (continued): Fixed layout width bug
+- Found that Vite's default index.css had a fixed #root width (1126px)
+  with margin: 0 auto, which was centering the app in a narrow column
+  instead of using the full screen.
+- Learned: CSS bugs aren't always in the file you're actively editing —
+  a conflicting style in another file (here, the framework's default
+  index.css) can silently override your own CSS.
+- Fixed by stripping index.css down to just html/body/#root reset rules.

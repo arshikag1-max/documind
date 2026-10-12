@@ -1,4 +1,5 @@
 import './App.css'
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 
 function Navbar() {
   return (
@@ -12,7 +13,9 @@ function Navbar() {
         <a href="#">Pricing & Plans</a>
         <a href="#">Arshika Gupta</a>
       </div>
-      <button className="btn-primary">Start Free Trial</button>
+      <Link to="/login">
+        <button className="btn-primary">Start Free Trial</button>
+      </Link>
     </nav>
   )
 }
@@ -63,6 +66,7 @@ function Hero() {
     </section>
   )
 }
+
 function Features() {
   return (
     <section className="features">
@@ -84,13 +88,54 @@ function Features() {
     </section>
   )
 }
-function App() {
+
+function LandingPage() {
   return (
     <div className="page">
       <Navbar />
       <Hero />
       <Features />
     </div>
+  )
+}
+
+function LoginPage() {
+  return (
+    <div className="login-page">
+      <div className="login-card">
+        <div className="login-logo">
+          <div className="logo-icon">D</div>
+          <span>DocuMind<span className="accent">.ai</span></span>
+        </div>
+        <h2>Welcome Back</h2>
+        <p className="login-subtitle">Sign in to access your confidential document vault.</p>
+
+        <button className="btn-google">G Single Sign-On with Google</button>
+
+        <div className="divider">
+          <span>OR WORK EMAIL</span>
+        </div>
+
+        <label>Work Email</label>
+        <input type="email" placeholder="arshika@enterprise.com" />
+
+        <label>Password</label>
+        <input type="password" placeholder="••••••••••••" />
+
+        <button className="btn-primary login-submit">Access Secure Workspace</button>
+      </div>
+    </div>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
 
