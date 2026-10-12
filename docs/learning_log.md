@@ -127,3 +127,11 @@
   identically whether run locally or inside the container.
 - Learned: containerization issues are often about the host machine's
   virtualization/OS setup, not the Dockerfile itself.
+
+
+## Day 18: First React component (Landing Page hero)
+- Built Navbar and Hero as separate React components inside App.jsx.
+- Learned: components are JavaScript functions that return JSX (HTML-like syntax).
+- Styled using a separate CSS file, with className instead of class.
+- Matched a dark enterprise design (navy background, blue accent) using
+  exact hex color values extracted from the reference design.
