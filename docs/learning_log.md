@@ -174,9 +174,9 @@
 
 
 ## Day 23: Real file upload in React
-- Hid the native file input and used a styled <label> to trigger it,
-  since the default file input can't be styled directly.
-- Used FormData (not JSON) to send the file to FastAPI's /upload
-  endpoint, since file uploads need multipart form data.
-- Made the document name dynamic (useState) so the UI updates after
-  a successful upload instead of always showing the hardcoded name.
+- Hid the native file input and used a styled <label> to trigger it.
+- Used FormData to send the file to FastAPI's /upload endpoint.
+- Made the document name dynamic with useState.
+- Tested with a real-world document (JAM CRM knowledge base PDF) instead
+  of the sample HR policy, and the system correctly answered multiple
+  follow-up questions about its contents.
