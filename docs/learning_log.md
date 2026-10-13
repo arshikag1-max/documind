@@ -152,3 +152,13 @@
   a conflicting style in another file (here, the framework's default
   index.css) can silently override your own CSS.
 - Fixed by stripping index.css down to just html/body/#root reset rules.
+
+
+## Day 21: Dashboard page
+- Built a Dashboard component with a sidebar (document list, upload
+  button, user profile) and a main chat area, matching the reference
+  design's split layout.
+- Connected the login page to the dashboard using <Link to="/dashboard">,
+  so "Access Secure Workspace" navigates to a new route.
+- At this stage the chat was still static (hardcoded messages) — no
+  real backend connection yet. That's the next step.

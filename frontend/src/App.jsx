@@ -122,18 +122,69 @@ function LoginPage() {
         <label>Password</label>
         <input type="password" placeholder="••••••••••••" />
 
-        <button className="btn-primary login-submit">Access Secure Workspace</button>
+        <Link to="/dashboard">
+          <button className="btn-primary login-submit">Access Secure Workspace</button>
+        </Link>
       </div>
     </div>
   )
 }
+function Dashboard() {
+  return (
+    <div className="dashboard">
+      <aside className="sidebar">
+        <div className="sidebar-logo">
+          <div className="logo-icon">D</div>
+          <span>DocuMind</span>
+        </div>
+        <button className="btn-primary sidebar-upload">+ Upload document</button>
+        <p className="sidebar-label">Your documents</p>
+        <div className="doc-item active">
+          📄 HR_Policy.pdf
+        </div>
+        <div className="doc-item">
+          📄 Contract_v2.pdf
+        </div>
+        <div className="doc-item">
+          📄 Meeting_notes.txt
+        </div>
+        <div className="sidebar-user">
+          <div className="avatar">AG</div>
+          <span>Arshika Gupta</span>
+        </div>
+      </aside>
 
+      <main className="chat-area">
+        <div className="chat-header">
+          <div>
+            <p className="chat-doc-name">HR_Policy.pdf</p>
+            <p className="chat-doc-meta">12 pages · chunked into 34 passages</p>
+          </div>
+        </div>
+
+        <div className="chat-messages">
+          <div className="chat-bubble-user">How many paid leaves do employees get?</div>
+          <div className="chat-bubble-bot">
+            Full-time employees get 24 paid leaves every year, plus 26 weeks of maternity leave.
+            <div className="citation-pill">HR_Policy.pdf · page 2</div>
+          </div>
+        </div>
+
+        <div className="chat-input-box">
+          <input type="text" placeholder="Ask anything about this document..." />
+          <button className="send-btn">↑</button>
+        </div>
+      </main>
+    </div>
+  )
+}
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/dashboard" element={<Dashboard />} />
       </Routes>
     </BrowserRouter>
   )
