@@ -1,4 +1,5 @@
 import './App.css'
+import { useState } from 'react'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 
 function Navbar() {
@@ -130,6 +131,40 @@ function LoginPage() {
   )
 }
 function Dashboard() {
+  const [question, setQuestion] = useState("")
+  const [messages, setMessages] = useState([])
+  const [loading, setLoading] = useState(false)
+
+  async function handleAsk() {
+    if (question.trim() === "") return
+
+    const userMessage = { role: "user", text: question }
+    setMessages([...messages, userMessage])
+    setLoading(true)
+
+    try {
+      const response = await fetch("http://127.0.0.1:8000/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: question }),
+      })
+      const data = await response.json()
+
+      const botMessage = {
+        role: "bot",
+        text: data.answer,
+        sources: data.sources,
+      }
+      setMessages((prev) => [...prev, botMessage])
+    } catch (error) {
+      const errorMessage = { role: "bot", text: "Error: could not reach the server." }
+      setMessages((prev) => [...prev, errorMessage])
+    }
+
+    setLoading(false)
+    setQuestion("")
+  }
+
   return (
     <div className="dashboard">
       <aside className="sidebar">
@@ -139,15 +174,7 @@ function Dashboard() {
         </div>
         <button className="btn-primary sidebar-upload">+ Upload document</button>
         <p className="sidebar-label">Your documents</p>
-        <div className="doc-item active">
-          📄 HR_Policy.pdf
-        </div>
-        <div className="doc-item">
-          📄 Contract_v2.pdf
-        </div>
-        <div className="doc-item">
-          📄 Meeting_notes.txt
-        </div>
+        <div className="doc-item active">📄 HR_Policy.pdf</div>
         <div className="sidebar-user">
           <div className="avatar">AG</div>
           <span>Arshika Gupta</span>
@@ -158,21 +185,37 @@ function Dashboard() {
         <div className="chat-header">
           <div>
             <p className="chat-doc-name">HR_Policy.pdf</p>
-            <p className="chat-doc-meta">12 pages · chunked into 34 passages</p>
+            <p className="chat-doc-meta">Ask a question below</p>
           </div>
         </div>
 
         <div className="chat-messages">
-          <div className="chat-bubble-user">How many paid leaves do employees get?</div>
-          <div className="chat-bubble-bot">
-            Full-time employees get 24 paid leaves every year, plus 26 weeks of maternity leave.
-            <div className="citation-pill">HR_Policy.pdf · page 2</div>
-          </div>
+          {messages.map((msg, index) => (
+            <div key={index}>
+              {msg.role === "user" ? (
+                <div className="chat-bubble-user">{msg.text}</div>
+              ) : (
+                <div className="chat-bubble-bot">
+                  {msg.text}
+                  {msg.sources && msg.sources.length > 0 && (
+                    <div className="citation-pill">{msg.sources[0].slice(0, 60)}...</div>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+          {loading && <div className="chat-bubble-bot">Thinking...</div>}
         </div>
 
         <div className="chat-input-box">
-          <input type="text" placeholder="Ask anything about this document..." />
-          <button className="send-btn">↑</button>
+          <input
+            type="text"
+            placeholder="Ask anything about this document..."
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleAsk()}
+          />
+          <button className="send-btn" onClick={handleAsk}>↑</button>
         </div>
       </main>
     </div>

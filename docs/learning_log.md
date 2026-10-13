@@ -162,3 +162,11 @@
   so "Access Secure Workspace" navigates to a new route.
 - At this stage the chat was still static (hardcoded messages) — no
   real backend connection yet. That's the next step.
+
+## Day 22: Connecting React to FastAPI
+- Added useState to track the question input, chat messages, and a
+  loading flag.
+- Used fetch() with async/await to call the FastAPI /ask endpoint from
+  React, similar to how requests.post() worked in Streamlit.
+- Rendered chat messages dynamically using .map() instead of hardcoding
+  them, so new questions and answers appear in the UI automatically.
