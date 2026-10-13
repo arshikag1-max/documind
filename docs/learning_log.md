@@ -180,3 +180,11 @@
 - Tested with a real-world document (JAM CRM knowledge base PDF) instead
   of the sample HR policy, and the system correctly answered multiple
   follow-up questions about its contents.
+
+## Day 24: Loading animation and error handling polish
+- Replaced "Thinking..." text with an animated 3-dot typing indicator
+  using CSS @keyframes and animation-delay for a staggered bounce effect.
+- Improved error handling: check response.ok before parsing, and show
+  a calm, user-friendly error message instead of a raw technical one.
+- Styled error messages with a distinct red-tinted bubble so users can
+  tell errors apart from normal answers at a glance.
