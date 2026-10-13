@@ -188,3 +188,13 @@
   a calm, user-friendly error message instead of a raw technical one.
 - Styled error messages with a distinct red-tinted bubble so users can
   tell errors apart from normal answers at a glance.
+
+## Day 25: Multi-document support
+- Changed the backend from storing a single document's chunks to a
+  dictionary keyed by filename, with an "active_document" pointer.
+- Added /documents (list all) and /switch-document (change active one)
+  endpoints.
+- Used useEffect to fetch the document list once when the dashboard
+  loads, and made the sidebar list dynamic with .map().
+- Clicking a document in the sidebar now switches which document
+  questions are answered against.
