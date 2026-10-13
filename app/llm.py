@@ -14,7 +14,7 @@ def ask_llm(provider_name, prompt):
     if provider_name == "gemini":
         client = get_gemini_client()
         response = client.chat.completions.create(
-            model="gemini-3.6-flash",
+            model="gemini-3.8-flash",
             messages=[
                 {"role": "system", "content": "You are a helpful assistant that answers from the given context only."},
                 {"role": "user", "content": prompt},

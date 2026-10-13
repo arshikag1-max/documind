@@ -163,10 +163,20 @@
 - At this stage the chat was still static (hardcoded messages) — no
   real backend connection yet. That's the next step.
 
-## Day 22: Connecting React to FastAPI
-- Added useState to track the question input, chat messages, and a
-  loading flag.
-- Used fetch() with async/await to call the FastAPI /ask endpoint from
-  React, similar to how requests.post() worked in Streamlit.
-- Rendered chat messages dynamically using .map() instead of hardcoding
-  them, so new questions and answers appear in the UI automatically.
+## Day 22 (continued): Debugged Gemini model availability issue
+- Hit a 503 "model overloaded" error with gemini-3.6-flash.
+- Debugged independently by checking available models in AI Studio and
+  switching to gemini-3.8-flash in app/llm.py.
+- Confirmed the full stack works end-to-end: React UI -> fetch() ->
+  FastAPI -> RAG pipeline -> Gemini -> answer displayed in the chat UI.
+- This is the first time the custom-built frontend successfully talks
+  to the real backend, not just a static mockup.
+
+
+## Day 23: Real file upload in React
+- Hid the native file input and used a styled <label> to trigger it,
+  since the default file input can't be styled directly.
+- Used FormData (not JSON) to send the file to FastAPI's /upload
+  endpoint, since file uploads need multipart form data.
+- Made the document name dynamic (useState) so the UI updates after
+  a successful upload instead of always showing the hardcoded name.

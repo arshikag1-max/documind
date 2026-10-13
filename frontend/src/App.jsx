@@ -1,5 +1,5 @@
 import './App.css'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 
 function Navbar() {
@@ -134,6 +134,53 @@ function Dashboard() {
   const [question, setQuestion] = useState("")
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
+  const [docName, setDocName] = useState("HR_Policy.pdf")
+  const [uploading, setUploading] = useState(false)
+  const [documentList, setDocumentList] = useState([])
+
+  async function fetchDocumentList() {
+    const response = await fetch("http://127.0.0.1:8000/documents")
+    const data = await response.json()
+    setDocumentList(data.documents)
+  }
+
+  useEffect(() => {
+    fetchDocumentList()
+  }, [])
+
+  async function handleUpload(event) {
+    const file = event.target.files[0]
+    if (!file) return
+
+    setUploading(true)
+    const formData = new FormData()
+    formData.append("file", file)
+
+    try {
+      const response = await fetch("http://127.0.0.1:8000/upload", {
+        method: "POST",
+        body: formData,
+      })
+      const data = await response.json()
+      setDocName(data.filename)
+      setMessages([])
+      await fetchDocumentList()
+    } catch (error) {
+      alert("Upload failed. Check the backend server.")
+    }
+
+    setUploading(false)
+  }
+
+  async function handleSwitchDocument(filename) {
+    await fetch("http://127.0.0.1:8000/switch-document", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename: filename }),
+    })
+    setDocName(filename)
+    setMessages([])
+  }
 
   async function handleAsk() {
     if (question.trim() === "") return
@@ -143,23 +190,33 @@ function Dashboard() {
     setLoading(true)
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/ask", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: question }),
-      })
-      const data = await response.json()
+        const response = await fetch("http://127.0.0.1:8000/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: question }),
+        })
 
-      const botMessage = {
-        role: "bot",
-        text: data.answer,
-        sources: data.sources,
+        if (!response.ok) {
+          throw new Error("Server returned an error")
+        }
+
+        const data = await response.json()
+
+        const botMessage = {
+          role: "bot",
+          text: data.answer,
+          sources: data.sources,
+          isError: false,
+        }
+        setMessages((prev) => [...prev, botMessage])
+      } catch (error) {
+        const errorMessage = {
+          role: "bot",
+          text: "Something went wrong answering that. The AI service might be busy — please try again in a moment.",
+          isError: true,
+        }
+        setMessages((prev) => [...prev, errorMessage])
       }
-      setMessages((prev) => [...prev, botMessage])
-    } catch (error) {
-      const errorMessage = { role: "bot", text: "Error: could not reach the server." }
-      setMessages((prev) => [...prev, errorMessage])
-    }
 
     setLoading(false)
     setQuestion("")
@@ -172,9 +229,26 @@ function Dashboard() {
           <div className="logo-icon">D</div>
           <span>DocuMind</span>
         </div>
-        <button className="btn-primary sidebar-upload">+ Upload document</button>
+        <input
+          type="file"
+          id="fileUpload"
+          accept=".txt,.pdf"
+          style={{ display: "none" }}
+          onChange={handleUpload}
+        />
+        <label htmlFor="fileUpload" className="btn-primary sidebar-upload">
+          {uploading ? "Uploading..." : "+ Upload document"}
+        </label>
         <p className="sidebar-label">Your documents</p>
-        <div className="doc-item active">📄 HR_Policy.pdf</div>
+                {documentList.map((doc, index) => (
+          <div
+            key={index}
+            className={doc === docName ? "doc-item active" : "doc-item"}
+            onClick={() => handleSwitchDocument(doc)}
+          >
+            📄 {doc}
+          </div>
+        ))}
         <div className="sidebar-user">
           <div className="avatar">AG</div>
           <span>Arshika Gupta</span>
@@ -184,7 +258,7 @@ function Dashboard() {
       <main className="chat-area">
         <div className="chat-header">
           <div>
-            <p className="chat-doc-name">HR_Policy.pdf</p>
+            <p className="chat-doc-name">{docName}</p>
             <p className="chat-doc-meta">Ask a question below</p>
           </div>
         </div>
@@ -195,7 +269,8 @@ function Dashboard() {
               {msg.role === "user" ? (
                 <div className="chat-bubble-user">{msg.text}</div>
               ) : (
-                <div className="chat-bubble-bot">
+                <div className={msg.isError ? "chat-bubble-bot chat-bubble-error" : "chat-bubble-bot"}>
+                  {msg.isError && <span className="error-icon">⚠️ </span>}
                   {msg.text}
                   {msg.sources && msg.sources.length > 0 && (
                     <div className="citation-pill">{msg.sources[0].slice(0, 60)}...</div>
@@ -204,7 +279,13 @@ function Dashboard() {
               )}
             </div>
           ))}
-          {loading && <div className="chat-bubble-bot">Thinking...</div>}
+          {loading && (
+            <div className="chat-bubble-bot typing-indicator">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          )}
         </div>
 
         <div className="chat-input-box">
