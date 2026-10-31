@@ -10,6 +10,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@js-preview/excel": "^1.7.14",
+    "@react-oauth/google": "^0.13.5",
+    "docx-preview": "^0.4.1",
+    "pptx-preview": "^1.0.7",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.4"
